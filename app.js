@@ -108,7 +108,7 @@
     if (!LISTA) return fallo('Falta conectar la página. Pega la URL de la API en el archivo config.js.', false);
     const g = leer('cb_catalogo', null);
     if (g && g.d && g.d.productos && Date.now() - g.t < 86400000) poner(g.d);       // se ve al instante lo ultimo cargado
-    else { $('packs').innerHTML = $('destacados').innerHTML = '<div class="hueso"></div>'.repeat(8); $('anillo-p').innerHTML = '<div class="hueso"></div>'; }
+    else { $('packs').innerHTML = $('destacados').innerHTML = '<div class="hueso"></div>'.repeat(8); $('escena').innerHTML = '<div class="hueso"></div>'; }
     try {
       const d = await pedir('');
       const crudo = D ? JSON.stringify(leer('cb_catalogo', {}).d) : '';
@@ -122,7 +122,7 @@
   }
   function fallo(t, reintentar) {
     $('cat-cuenta').textContent = '';
-    $('anillo-p').innerHTML = '';
+    $('escena').innerHTML = '';
     const h = '<div class="vacio">' + ico('i-caja') + '<b>No se cargó el catálogo</b><p>' + esc(t) + '</p>' + (reintentar ? '<button type="button" class="btn" data-hacer="recargar">Volver a intentar</button>' : '') + '</div>';
     $('packs').innerHTML = $('destacados').innerHTML = h;
     if (ruta.v === 'producto' || ruta.v === 'finalizar') $('v-' + ruta.v).innerHTML = h;
@@ -131,7 +131,7 @@
   function poner(d) {
     D = d; porId = Object.create(null);
     const n = {};
-    d.productos.forEach(function (p) { porId[p.id] = p; p.fam = familia(p); n[p.fam[0]] = (n[p.fam[0]] || 0) + 1; });
+    d.productos.forEach(function (p) { porId[p.id] = p; p.fam = familia(p); p.txt = norm(p.nombre + ' ' + p.cat + ' ' + p.fam[1]); n[p.fam[0]] = (n[p.fam[0]] || 0) + 1; });
     FAM = FAMILIAS.filter(function (x) { return n[x[0]]; }).map(function (x) { return { k: x[0], nombre: x[1], dib: x[2], c: x[3], n: n[x[0]] }; })
       .sort(function (a, b) { return (a.k === 'otros') - (b.k === 'otros') || b.n - a.n; });
     document.querySelectorAll('[data-negocio]').forEach(function (e) { e.textContent = d.negocio.nombre; });
@@ -155,12 +155,160 @@
     const l = sugeridos(D.productos.filter(seVende)), vistas = {}, r = [];
     l.forEach(function (p) { if (r.length < 9 && (p.top || !vistas[p.fam[0]])) { vistas[p.fam[0]] = 1; r.push(p); } });
     l.forEach(function (p) { if (r.length < 9 && r.indexOf(p) < 0) r.push(p); });
-    $('anillo-p').innerHTML = r.length ? pack(r[0]) : '';
-    $('destacados').innerHTML = r.slice(1).map(pack).join('') || (r.length ? '' : '<div class="vacio"><b>Todavía no hay productos publicados</b></div>');
+    pintarVitrina(r.slice(0, 7));
+    ponerRiel($('destacados'), r.length ? r.concat(l.filter(function (p) { return r.indexOf(p) < 0; }).slice(0, 14 - r.length)).map(pack).join('') : '<div class="vacio"><b>Todavía no hay productos publicados</b></div>');
+    $('rieles').innerHTML = FAM.filter(function (x) { return x.k !== 'otros' && x.k !== 'forros' && x.n > 3; }).slice(0, 3).map(function (x) {
+      return '<div class="ancho bloque"><div class="riel-cab"><h2>' + x.nombre + '</h2><a href="#/catalogo/' + x.k + '">Ver ' + plural(x.n, 'producto', 'productos') + '</a><div class="flechas"><button type="button" data-hacer="riel" data-de="riel-' + x.k + '" data-d="-1" aria-label="Ver anteriores">' + ico('i-izq') + '</button><button type="button" data-hacer="riel" data-de="riel-' + x.k + '" data-d="1" aria-label="Ver siguientes">' + ico('i-der') + '</button></div></div>'
+        + '<div class="riel" id="riel-' + x.k + '" tabindex="0" role="region" aria-label="' + x.nombre + '">' + l.filter(function (p) { return p.fam[0] === x.k; }).slice(0, 12).map(pack).join('') + '</div></div>';
+    }).join('');
+    document.querySelectorAll('.riel').forEach(function (e) { mirar.observe(e); });
+    pintarMarcas();
     // Las siete familias con mas productos, en el orden de colores del logo
     const orden = [5, 4, 3, 2, 0, 6, 1], g = FAM.filter(function (x) { return x.k !== 'otros'; }).filter(function (x, i, l) { return l.findIndex(function (y) { return y.c === x.c; }) === i; }).slice(0, 7).sort(function (a, b) { return orden.indexOf(a.c) - orden.indexOf(b.c); });
     $('familias').innerHTML = g.map(function (x) { return '<a href="#/catalogo/' + x.k + '" style="--c:var(--c' + x.c + ')">' + dib(x.dib) + '<b>' + x.nombre + '</b><small>' + plural(x.n, 'producto', 'productos') + '</small></a>'; }).join('')
       + '<a href="#/catalogo" style="--c:var(--tinta)">' + dib('otro') + '<b>Todo el catálogo</b><small>' + plural(D.productos.length, 'producto', 'productos') + '</small></a>';
+  }
+
+  function ponerRiel(e, h) { e.innerHTML = h; e.scrollLeft = 0; }
+  // Al aparecer un riel, sus empaques se mecen una vez
+  const mirar = new IntersectionObserver(function (l) { l.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('entra'); mirar.unobserve(x.target); setTimeout(function () { x.target.classList.remove('entra'); }, 1000); } }); }, { threshold: .3 });
+
+  // ---------- Vitrina de la portada ----------
+  const QUIETO = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let vit = [], iv = 0, vitPausa = QUIETO, vitEncima = false;
+  function pintarVitrina(l) {
+    vit = l; iv = Math.min(iv, Math.max(0, l.length - 1));
+    $('escena').innerHTML = l.map(function (p) { return '<div class="carta">' + pack(p).replace(/<button[\s\S]*?<\/button>/, '') + '</div>'; }).join('');
+    $('mandos').hidden = l.length < 2;
+    moverVitrina(0);
+  }
+  function moverVitrina(d) {
+    const n = vit.length; if (!n) return;
+    iv = (iv + d + n) % n;
+    $('escena').querySelectorAll('.carta').forEach(function (e, i) {
+      let k = (i - iv + n) % n; if (k > n / 2) k -= n;
+      e.dataset.pos = k; e.inert = k !== 0;
+    });
+    pintura.color(vit[iv].fam[3]);
+  }
+  function pausar(v) { vitPausa = v; $('vit-pausa').innerHTML = ico(v ? 'i-play' : 'i-pausa'); $('vit-pausa').setAttribute('aria-label', v ? 'Reanudar' : 'Pausar'); }
+  setInterval(function () { if (!vitPausa && !vitEncima && !document.hidden && ruta.v === 'inicio' && vit.length > 1 && window.scrollY < 500) moverVitrina(1); }, 4200);
+  (function () {
+    const v = $('vitrina'), e = $('escena'); let x0 = null, movio = false;
+    v.addEventListener('pointerenter', function (ev) { if (ev.pointerType === 'mouse') vitEncima = true; });
+    v.addEventListener('pointerleave', function () { vitEncima = false; e.style.setProperty('--rx', '0deg'); e.style.setProperty('--ry', '0deg'); });
+    v.addEventListener('focusin', function () { vitEncima = true; }); v.addEventListener('focusout', function () { vitEncima = false; });
+    v.addEventListener('pointerdown', function (ev) { x0 = ev.clientX; movio = false; });
+    v.addEventListener('pointermove', function (ev) {
+      if (ev.pointerType !== 'mouse' || QUIETO) return;
+      const b = e.getBoundingClientRect();
+      e.style.setProperty('--ry', ((ev.clientX - b.left) / b.width - .5) * 22 + 'deg'); e.style.setProperty('--rx', (.5 - (ev.clientY - b.top) / b.height) * 16 + 'deg');
+    });
+    window.addEventListener('pointerup', function (ev) {
+      if (x0 === null) return;
+      const d = ev.clientX - x0; x0 = null;
+      if (Math.abs(d) > 40) { movio = true; pausar(true); moverVitrina(d < 0 ? 1 : -1); }
+    });
+    v.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
+    v.addEventListener('click', function (ev) { if (movio) { movio = false; ev.preventDefault(); ev.stopPropagation(); } }, true);
+  })();
+
+  // ---------- Fondo de la portada: trazos de pintura que siguen el cursor o el dedo ----------
+  const pintura = (function () {
+    const c = $('pintura'), nada = { color: function () {} };
+    const g = c.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+    if (!g) return nada;      // sin WebGL queda el degradado del CSS
+    const FR = `precision highp float;
+uniform vec2 R; uniform float T,A,M; uniform vec2 P;
+float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.5);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+vec3 tono(int i){if(i==0)return vec3(.93,.23,.21);if(i==1)return vec3(1.,.53,.11);if(i==2)return vec3(1.,.85,.22);if(i==3)return vec3(.16,.73,.41);if(i==4)return vec3(.16,.59,.90);if(i==5)return vec3(.42,.32,.96);if(i==6)return vec3(.64,.23,.81);return vec3(.93,.17,.54);}
+void main(){
+ vec2 u=gl_FragCoord.xy/R; float as=R.x/R.y; vec2 p=u; if(M>.5){p=vec2(1.-u.y,u.x);} // en celular los trazos bajan
+ float L=M>.5?1./as:as; float x=p.x*L;
+ float y=p.y; vec2 q=(M>.5?vec2(1.-P.y,P.x):P); vec2 d=vec2((p.x-q.x)*L,p.y-q.y);
+ float cerca=exp(-dot(d,d)*7.); y-=d.y*cerca*.75;
+ vec3 col=vec3(.082,.055,.24);
+ float ab=smoothstep(.05,.95,p.x);
+ float cen=.16+.40*ab+.12*sin(x*1.9-T*.32)+.05*sin(x*3.7+T*.21);
+ float s=mix(.035,.125,ab);
+ for(int i=0;i<8;i++){
+  float k=float(i); float act=exp(-(k-A)*(k-A)*1.4);
+  float yy=cen+(3.5-k)*s+.022*sin(x*2.6+k*1.3+T*.45);
+  float w=s*(.50+.42*act);
+  float e=(y-yy)/w;
+  float fib=n(vec2(x*1.3-T*.10+k*9.,e*9.+k*17.)); float fin=n(vec2(x*2.4-T*.14,e*30.+k*31.));
+  float borde=abs(e)+(fib-.5)*.42+(fin-.5)*.16;
+  float m=1.-smoothstep(.90,.985,borde);
+  float som=1.-smoothstep(.8,1.55,abs(e+.35));
+  col*=1.-.34*som*(1.-m);
+  vec3 t=tono(i)*(.80+.30*fib+.14*fin); t+=.16*pow(max(0.,1.-abs(e-.35)),3.);
+  col=mix(col,t,m);
+ }
+ gl_FragColor=vec4(col,1.);}`;
+    function sh(t, s) { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); return x; }
+    const pr = g.createProgram();
+    g.attachShader(pr, sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}')); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FR)); g.linkProgram(pr);
+    if (!g.getProgramParameter(pr, g.LINK_STATUS)) return nada;
+    g.useProgram(pr); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    const la = g.getAttribLocation(pr, 'a'); g.enableVertexAttribArray(la); g.vertexAttribPointer(la, 2, g.FLOAT, false, 0, 0);
+    const U = {}; ['R', 'T', 'A', 'M', 'P'].forEach(function (k) { U[k] = g.getUniformLocation(pr, k); });
+    let ver = false, act = 5, meta = 5, px = .75, py = .5, mx = .75, my = .5, t = 0, antes = 0, corre = false;
+    const TRAZO = [5, 7, 4, 3, 1, 0, 6];       // color de familia -> trazo que se ensancha
+    function medir() {
+      const k = Math.min(1, 1100 / Math.max(c.clientWidth, c.clientHeight, 1)) * Math.min(1.25, window.devicePixelRatio || 1);
+      const w = Math.round(c.clientWidth * k), hh = Math.round(c.clientHeight * k);
+      if (w && (c.width !== w || c.height !== hh)) { c.width = w; c.height = hh; g.viewport(0, 0, w, hh); }
+    }
+    function cuadro(ms) {
+      if (!ver || document.hidden) { corre = false; return; }
+      const dt = Math.min(.05, (ms - antes) / 1000 || 0); antes = ms; t += dt;
+      act += (meta - act) * Math.min(1, dt * 3.2); px += (mx - px) * Math.min(1, dt * 5); py += (my - py) * Math.min(1, dt * 5);
+      if (QUIETO) { act = meta; t = 6; }
+      medir();
+      g.uniform2f(U.R, c.width, c.height); g.uniform1f(U.T, t); g.uniform1f(U.A, act); g.uniform1f(U.M, c.width < c.height * .9 ? 1 : 0); g.uniform2f(U.P, px, py);
+      g.drawArrays(g.TRIANGLES, 0, 3);
+      if (QUIETO) corre = false; else requestAnimationFrame(cuadro);
+    }
+    function andar() { if (!corre) { corre = true; antes = performance.now(); requestAnimationFrame(cuadro); } }
+    // Solo trabaja mientras la portada esta a la vista
+    new IntersectionObserver(function (l) { ver = l[l.length - 1].isIntersecting; if (ver) andar(); }).observe(c);
+    document.addEventListener('visibilitychange', function () { if (ver) andar(); });
+    window.addEventListener('resize', function () { if (ver) andar(); });
+    if (!QUIETO) $('portada').addEventListener('pointermove', function (e) { const b = c.getBoundingClientRect(); mx = (e.clientX - b.left) / b.width; my = 1 - (e.clientY - b.top) / b.height; }, { passive: true });
+    return { color: function (i) { meta = TRAZO[i]; if (ver) andar(); } };
+  })();
+
+  // ---------- Buscar por celular ----------
+  const CELULARES = [['iPhone', /iphone/], ['Samsung', /samsung/], ['Xiaomi', /xiaomi|redmi|\bpoco\b/], ['Motorola', /motorola|\bmoto\b/], ['Huawei', /huawei/], ['Honor', /honor/], ['OPPO', /\boppo\b/], ['Vivo', /\bvivo\b/], ['Tecno', /tecno/], ['Infinix', /infinix/], ['Realme', /realme/]];
+  let bcMarca = '';
+  function deCelular(m) { const x = CELULARES.find(function (c) { return c[0] === m; }); return D.productos.filter(function (p) { return (p.fam[0] === 'forros' || p.fam[0] === 'vidrios') && x[1].test(p.txt); }); }
+  function pintarMarcas() {
+    const l = CELULARES.map(function (c) { return [c[0], deCelular(c[0]).length]; }).filter(function (c) { return c[1]; }).sort(function (x, y) { return y[1] - x[1]; });
+    $('busca-cel').hidden = l.length < 2;
+    if (l.length < 2) return;
+    if (!l.some(function (c) { return c[0] === bcMarca; })) bcMarca = l[0][0];
+    $('marcas').innerHTML = l.map(function (c) { return '<button type="button" data-hacer="marca" data-m="' + c[0] + '" aria-pressed="' + (c[0] === bcMarca) + '">' + c[0] + '</button>'; }).join('');
+    pintarCelular();
+  }
+  function pintarCelular() {
+    const q = $('bc-modelo').value.trim(), l = sugeridos(deCelular(bcMarca).filter(buscador(q)));
+    const wa = waEnlace('Hola, busco forro o vidrio para ' + bcMarca + ' ' + q);
+    $('bc-n').textContent = l.length ? plural(l.length, 'opción', 'opciones') + ' para ' + bcMarca + (q ? ' ' + q : '') : 'No vemos opciones para ' + bcMarca + ' ' + q + ' en este momento.';
+    ponerRiel($('bc-res'), l.length ? l.slice(0, 24).map(pack).join('') : (wa ? '<a class="btn wa" href="' + wa + '" target="_blank" rel="noopener">' + ico('i-chat') + 'Preguntar si llega</a>' : ''));
+  }
+
+  // ---------- Sugerencias del buscador ----------
+  let sugI = -1;
+  function cerrarSug() { $('sug').hidden = true; $('q').setAttribute('aria-expanded', 'false'); $('q').removeAttribute('aria-activedescendant'); sugI = -1; }
+  function sugerir() {
+    const q = $('q').value.trim();
+    if (!D || q.length < 2 || ruta.v === 'catalogo') return cerrarSug();
+    const l = sugeridos(D.productos.filter(buscador(q)));
+    sugI = -1; $('q').removeAttribute('aria-activedescendant');
+    $('sug').innerHTML = l.length ? l.slice(0, 5).map(function (p, i) { return '<a role="option" tabindex="-1" id="sug-' + i + '" href="#/producto/' + encodeURIComponent(p.id) + '">' + imagen(p) + '<span>' + esc(bonito(p.nombre)) + '</span>' + precio(p) + '</a>'; }).join('')
+      + '<a role="option" tabindex="-1" class="todos" id="sug-' + Math.min(5, l.length) + '" href="' + esc('#/catalogo?' + new URLSearchParams({ q: q })) + '">Ver ' + plural(l.length, 'resultado', 'resultados') + '</a>' : '<p>No encontramos «' + esc(q) + '». Prueba con otra palabra.</p>';
+    $('sug').hidden = false; $('q').setAttribute('aria-expanded', 'true');
   }
 
   // ---------- Catalogo ----------
@@ -182,14 +330,20 @@
     $('subcats').hidden = s.length < 2;
     $('subcats').innerHTML = s.length < 2 ? '' : [''].concat(s).map(function (c) { return '<a href="' + esc(url({ cat: c })) + '"' + (f.cat === c ? ' aria-current="true"' : '') + '>' + (c ? esc(nombreSub(c)) : 'Todos') + '</a>'; }).join('');
   }
+  function buscador(q) {
+    const pal = norm(q).split(/\s+/).filter(Boolean);
+    return function (p) {
+      const t = p.txt;
+      return pal.every(function (w) { return t.indexOf(w) >= 0 || (w.length > 4 && w.slice(-1) === 's' && t.indexOf(w.slice(0, -1)) >= 0); });
+    };
+  }
   function filtrados() {
-    const pal = norm(f.q).split(/\s+/).filter(Boolean);
+    const va = buscador(f.q);
     const l = D.productos.filter(function (p) {
       if (f.fam && p.fam[0] !== f.fam) return false;
       if (f.cat && p.cat !== f.cat) return false;
       if (f.hay && !p.hay) return false;
-      const t = norm(p.nombre + ' ' + p.cat + ' ' + p.fam[1]);
-      return pal.every(function (w) { return t.indexOf(w) >= 0 || (w.length > 4 && w.slice(-1) === 's' && t.indexOf(w.slice(0, -1)) >= 0); });
+      return va(p);
     });
     if (f.orden === 'nombre') return l.sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
     if (f.orden === 'sugeridos') return sugeridos(l);
@@ -411,6 +565,7 @@
       if (n.fam !== f.fam || n.cat !== f.cat || n.q !== f.q) Object.assign(f, n, { ver: POR_PAGINA });
       $('q').value = f.q;
       $('cat-h').textContent = fam ? FAMILIAS.find(function (x) { return x[0] === fam; })[1] : 'Catálogo';
+      $('cat-cabeza').style.setProperty('--c', fam ? 'var(--c' + FAMILIAS.find(function (x) { return x[0] === fam; })[3] + ')' : 'var(--pared)');
       if (D) { pintarFiltros(); pintarCatalogo(); }
     } else $('q').value = '';
     if (D && v === 'producto') pintarProducto();
@@ -422,22 +577,35 @@
     window.scrollTo(0, 0);
     const h = document.querySelector('.vista:not([hidden]) h1'); if (foco && h) h.focus({ preventScroll: true });
   }
+  let fotoSale = null;
   function ir() {
-    if (ruta.v === 'finalizar' && location.hash.indexOf('#/finalizar') < 0) hecho = null;
-    ruta = leerRuta();
+    if (primera || QUIETO || !document.startViewTransition || document.hidden) return cambiar();
+    if (fotoSale) fotoSale.style.viewTransitionName = 'foto';
+    const t = document.startViewTransition(function () {
+      if (fotoSale) fotoSale.style.viewTransitionName = '';
+      cambiar();
+      const n = fotoSale && document.querySelector('.dp-foto .pack-img'); if (n) n.style.viewTransitionName = 'foto';
+      fotoSale = null;
+    });
+    t.ready.catch(function () {}); t.finished.then(function () { const n = document.querySelector('.dp-foto .pack-img'); if (n) n.style.viewTransitionName = ''; }).catch(function () {});
+  }
+  function barra() { $('barra').classList.toggle('sobre', ruta.v === 'inicio' && window.scrollY < 24); }
+  function cambiar() {
+    const antes = ruta.v; ruta = leerRuta();
+    if (antes === 'finalizar' && ruta.v !== 'finalizar') hecho = null;
     document.querySelectorAll('.vista').forEach(function (e) { e.hidden = e.id !== 'v-' + ruta.v; });
     const activa = ruta.v === 'producto' ? 'catalogo' : ruta.v;
     document.querySelectorAll('[data-nav]').forEach(function (a) { if (a.dataset.nav === activa) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
-    mostrar();
+    cerrarSug(); mostrar();
     // Con el boton Atras se vuelve al mismo punto de la lista
     if (porEnlace) arriba(!primera); else window.scrollTo(0, donde[location.hash] || 0);
-    porEnlace = primera = false;
+    porEnlace = primera = false; barra();
   }
   function a(h) { porEnlace = true; if (location.hash === h) ir(); else location.hash = h; }
   history.scrollRestoration = 'manual';
   window.addEventListener('hashchange', ir);
-  window.addEventListener('scroll', function () { donde[location.hash] = window.scrollY; }, { passive: true });
+  window.addEventListener('scroll', function () { donde[location.hash] = window.scrollY; barra(); }, { passive: true });
 
   // ---------- Eventos ----------
   function cambiarCant(id, d) {
@@ -449,7 +617,23 @@
     if (ruta.v === 'finalizar') pintarFinal();
     const b = document.querySelector('#carro-cuerpo [data-id="' + CSS.escape(id) + '"][data-hacer="' + (d > 0 ? 'mas1' : 'menos') + '"]'); if (b) b.focus();
   }
+  // La foto del producto viaja hasta el carro
+  function volar(img) {
+    const b = document.querySelector('.btn-carro');
+    if (QUIETO || !img || !img.animate) return;
+    const o = img.getBoundingClientRect(), d = b.getBoundingClientRect(), k = img.cloneNode(true);
+    k.classList.add('vuela'); Object.assign(k.style, { left: o.left + 'px', top: o.top + 'px', width: o.width + 'px', height: o.height + 'px' });
+    document.body.appendChild(k);
+    k.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + (d.left + d.width / 2 - o.left - o.width / 2) + 'px,' + (d.top + d.height / 2 - o.top - o.height / 2) + 'px) scale(.12)', opacity: .5 }], { duration: 520, easing: 'cubic-bezier(.5,0,.3,1)' }).onfinish = function () {
+      k.remove(); b.classList.remove('salta'); void b.offsetWidth; b.classList.add('salta');
+    };
+  }
   const HACER = {
+    'vit-antes': function () { pausar(true); moverVitrina(-1); },
+    'vit-sigue': function () { pausar(true); moverVitrina(1); },
+    'vit-pausa': function () { pausar(!vitPausa); },
+    'riel': function (b) { const e = $(b.dataset.de); e.scrollBy({ left: Number(b.dataset.d) * e.clientWidth * .8, behavior: QUIETO ? 'auto' : 'smooth' }); },
+    'marca': function (b) { bcMarca = b.dataset.m; document.querySelectorAll('#marcas button').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); pintarCelular(); },
     'saltar': function (b, e) { e.preventDefault(); $('principal').focus(); },
     'compartir': async function () {
       const d = { title: document.title, url: location.href };
@@ -458,10 +642,10 @@
     'recargar': cargar,
     'limpiar': function () { $('solo-hay').checked = false; f.hay = false; a('#/catalogo'); },
     'mas': function () { const n = f.ver; f.ver += POR_PAGINA; pintarCatalogo(); const p = document.querySelectorAll('#packs .pack-nom a')[n]; if (p) p.focus({ preventScroll: true }); },
-    'agregar': function (b) { agregar(b.dataset.id, 1); },
+    'agregar': function (b) { volar(b.closest('.pack').querySelector('.pack-img')); agregar(b.dataset.id, 1); },
     'ficha-menos': function () { cantFicha = Math.max(1, cantFicha - 1); $('dp-cant').textContent = cantFicha; },
     'ficha-mas': function () { cantFicha = Math.min(MAX, cantFicha + 1); $('dp-cant').textContent = cantFicha; },
-    'ficha-agregar': function (b) { agregar(b.dataset.id, cantFicha); },
+    'ficha-agregar': function (b) { volar(document.querySelector('.dp-foto .pack-img')); agregar(b.dataset.id, cantFicha); },
     'abrir-carro': function () { if (!D) return tostada('Espera a que cargue el catálogo'); pintarCarro(); abrir('dlg-carro'); },
     'cerrar': function (b) { b.closest('dialog').close(); },
     'menos': function (b) { cambiarCant(b.dataset.id, -1); },
@@ -476,7 +660,8 @@
     const b = e.target.closest('[data-hacer]');
     if (b) return HACER[b.dataset.hacer](b, e);
     const l = e.target.closest('a[href^="#/"]');
-    if (l && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); a(l.getAttribute('href')); }
+    if (!e.target.closest('#form-busca')) cerrarSug();
+    if (l && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); const k = l.closest('.pack'); fotoSale = k && k.querySelector('.pack-img'); a(l.getAttribute('href')); }
   });
   document.addEventListener('error', function (e) { 
     const t = e.target; if (!t.matches || !t.matches('img[data-foto]')) return;
@@ -505,15 +690,27 @@
     }
   });
   $('q').addEventListener('input', function () { clearTimeout(tQ); tQ = setTimeout(function () {
-    if (ruta.v !== 'catalogo') return;
+    if (ruta.v !== 'catalogo') return sugerir();
     filtrar({ q: $('q').value.trim() }); history.replaceState(null, '', url()); ruta = leerRuta(); pintarFiltros();
   }, 160); });
+  $('q').addEventListener('focus', sugerir);
+  $('q').addEventListener('keydown', function (e) {
+    const l = $('sug').hidden ? [] : $('sug').querySelectorAll('a');
+    if (e.key === 'Escape') cerrarSug();
+    if (e.key === 'Tab') cerrarSug();
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && l.length) {
+      e.preventDefault(); sugI = (sugI + (e.key === 'ArrowDown' ? 1 : sugI < 0 ? 0 : -1) + l.length) % l.length;
+      l.forEach(function (x, i) { x.setAttribute('aria-selected', i === sugI); }); $('q').setAttribute('aria-activedescendant', 'sug-' + sugI);
+    }
+    if (e.key === 'Enter' && sugI >= 0 && l[sugI]) { e.preventDefault(); const h = l[sugI].getAttribute('href'); $('q').blur(); a(h); }
+  });
+  $('bc-modelo').addEventListener('input', function () { clearTimeout(tQ); tQ = setTimeout(pintarCelular, 160); });
   $('cat-sel').addEventListener('change', function () { a(url({ fam: this.value, cat: '' })); });
   $('orden').addEventListener('change', function () { filtrar({ orden: this.value }); });
   $('solo-hay').addEventListener('change', function () { filtrar({ hay: this.checked }); });
 
   $('sg-codigo').value = leer('cb_ultimo', '') || '';
-  contarCarro();
+  pausar(vitPausa); contarCarro();
   ir();
   cargar();
 })();
