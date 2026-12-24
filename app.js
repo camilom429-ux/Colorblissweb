@@ -298,13 +298,13 @@
     err.textContent = ''; b.disabled = true; b.innerHTML = '<span class="giro"></span>Consultando…';
     try {
       const p = await pedir('pedido.consultar', { codigo: cod, telefono: t });
-      const n = p.estado === 'Terminado' ? 3 : p.estado === 'En Proceso' ? 2 : 1, env = p.envio && p.envio.estado === 'Enviado';
+      const n = p.estado === 'Terminado' ? 3 : p.estado === 'Pendiente' ? 1 : 2, env = p.envio && p.envio.estado === 'Enviado', cancelado = p.estado === 'Cancelado';
       const pasos = [['Pedido recibido', p.fecha], ['En preparación', '']];
       if (p.entrega === 'envio') pasos.push(['Enviado', p.envio && p.envio.guia ? 'Guía ' + p.envio.guia : '']);
       pasos.push([p.entrega === 'envio' ? 'Entregado' : 'Listo y entregado', '']);
       const van = p.entrega === 'envio' ? (n === 3 ? 4 : env ? 3 : n) : n;
-      $('sg-res').innerHTML = '<div class="ficha"><div class="sg-cab"><b>' + esc(p.codigo) + '</b><span class="hay">' + (p.entrega === 'envio' ? 'Domicilio' : 'Recoges en la tienda') + '</span></div><ol class="linea-t">'
-        + pasos.map(function (x, i) { return '<li class="' + (i < van ? 'si' : '') + (i < van - 1 ? ' y' : '') + '">' + x[0] + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</li>'; }).join('') + '</ol>' + renglones(p) + '</div>';
+      $('sg-res').innerHTML = '<div class="ficha"><div class="sg-cab"><b>' + esc(p.codigo) + '</b><span class="hay">' + (p.entrega === 'envio' ? 'Domicilio' : 'Recoges en la tienda') + '</span></div>' + (cancelado ? '<p class="aviso mal" style="margin:0">Este pedido fue cancelado. Si crees que es un error, escríbenos.</p>' : '<ol class="linea-t">'
+        + pasos.map(function (x, i) { return '<li class="' + (i < van ? 'si' : '') + (i < van - 1 ? ' y' : '') + '">' + x[0] + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</li>'; }).join('') + '</ol>') + renglones(p) + '</div>';
     } catch (e) { err.textContent = e.message; }
     finally { b.disabled = false; b.textContent = 'Consultar pedido'; }
   }
