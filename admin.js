@@ -97,7 +97,7 @@
   function catOculta(p) { return catsOcultas.indexOf(p.cat) >= 0; }
   function pintarProductos() {
     $('cuerpo').innerHTML = '<div class="cab"><h1>Productos</h1>' + busca('q-prod', qProd, 'Buscar producto o categoría') + '<button type="button" class="btn borde" data-a="cats">Categorías</button></div>'
-      + '<p class="nota" style="margin:-8px 0 18px">Toca la imagen de un producto para tomarle una foto o elegirla de tu galería. Nombre, precio y stock se cambian en el Inventario de tu sistema.</p><div class="filtro" id="prod-f"></div><div id="prod-l"></div>';
+      + '<p class="nota" style="margin:-8px 0 18px">Toca el cuadro de un producto para tomarle fotos o elegir varias de tu galería (hasta 8). Nombre, precio y stock se cambian en el Inventario de tu sistema.</p><div class="filtro" id="prod-f"></div><div id="prod-l"></div>';
     listaProductos();
   }
   function contarProd() {
@@ -114,10 +114,12 @@
   }
   function filaProd(p) {
     const k = function (c, t) { return '<label class="llave"><input type="checkbox" role="switch" data-prod="' + esc(p.id) + '" data-c="' + c + '"' + (p[c] ? ' checked' : '') + ' aria-label="' + t + ': ' + esc(p.nombre) + '">' + t + '</label>'; };
-    return '<div class="prod" data-fila="' + esc(p.id) + '"><label class="foto' + (p.foto ? '' : ' sin') + '"><svg class="i" aria-hidden="true"><use href="#i-camara"/></svg>' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : '')
-      + '<input type="file" accept="image/*" data-foto="' + esc(p.id) + '" aria-label="' + (p.foto ? 'Cambiar' : 'Subir') + ' foto: ' + esc(p.nombre) + '"></label>'
+    const n = fotosDe(p).length, cam = '<svg class="i" aria-hidden="true"><use href="#i-camara"/></svg>';
+    return '<div class="prod" data-fila="' + esc(p.id) + '">' + (n
+      ? '<button type="button" class="foto" data-a="fotos" data-id="' + esc(p.id) + '" aria-label="Fotos de ' + esc(p.nombre) + '">' + cam + '<img src="' + esc(p.foto) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' + (n > 1 ? '<b>' + n + '</b>' : '') + '</button>'
+      : '<label class="foto sin">' + cam + '<input type="file" accept="image/*" multiple data-foto="' + esc(p.id) + '" aria-label="Subir fotos: ' + esc(p.nombre) + '"></label>')
       + '<div class="prod-t"><b>' + esc(p.nombre) + '</b><span class="nota">' + esc(p.cat || 'Sin categoría') + (catOculta(p) ? ' (categoría oculta)' : '') + '</span><span>' + (p.precio ? plata(p.precio) : 'Consultar precio') + ', ' + p.stock + ' en stock</span>'
-      + (p.foto ? '<button type="button" class="enlace" data-a="quitar-foto" data-id="' + esc(p.id) + '">Quitar foto</button>' : '') + '</div><div class="prod-k">' + k('visible', 'Mostrar') + k('destacado', 'Destacar') + '</div></div>';
+      + (p.foto ? '<button type="button" class="enlace" data-a="fotos" data-id="' + esc(p.id) + '">Agregar o cambiar fotos</button>' : '') + '</div><div class="prod-k">' + k('visible', 'Mostrar') + k('destacado', 'Destacar') + '</div></div>';
   }
   function repintarFila(p) { const f = document.querySelector('[data-fila="' + CSS.escape(p.id) + '"]'); if (f) f.outerHTML = filaProd(p); contarProd(); }
   // Reduce la foto en el telefono antes de enviarla: sube rapido y gasta pocos datos
@@ -134,14 +136,40 @@
       im.src = u;
     });
   }
-  async function subirFoto(inp) {
-    const p = prods.find(function (x) { return x.id === inp.dataset.foto; }), a = inp.files[0], caja = inp.closest('.foto');
-    if (!a) return;
-    caja.classList.add('sube'); inp.disabled = true;
-    try { p.foto = (await pedir('foto.subir', { id: p.id, datos: await reducir(a) })).url; tostada('Foto guardada: ' + p.nombre); }
-    catch (x) { tostada(x.message); }
-    repintarFila(p);
+  const MAX_FOTOS = 8;
+  function fotosDe(p) { return p.fotos || (p.foto ? [p.foto] : []); }
+  function ponerFotos(p, l) { p.fotos = l; p.foto = l[0] || ''; repintarFila(p); }
+  let subiendo = false;
+  async function subirFotos(inp) {
+    const p = prods.find(function (x) { return x.id === inp.dataset.foto; }), hay = MAX_FOTOS - fotosDe(p).length;
+    const l = Array.from(inp.files), caja = inp.closest('.foto'), van = l.slice(0, hay);
+    inp.value = '';
+    if (!van.length || subiendo) return;
+    subiendo = true; caja.classList.add('sube'); inp.disabled = true;
+    let ok = 0, error = l.length > hay ? 'Solo caben ' + MAX_FOTOS + ' fotos por producto.' : '';
+    for (let i = 0; i < van.length; i++) {
+      if ($('fotos-e')) $('fotos-e').textContent = 'Subiendo ' + (i + 1) + ' de ' + van.length + '…'; else tostada('Subiendo foto ' + (i + 1) + ' de ' + van.length + '…');
+      try {
+        const d = await pedir('foto.subir', { id: p.id, modo: 'agregar', datos: await reducir(van[i]) });
+        if (!d.fotos) { p.fotos = [d.url]; p.foto = d.url; ok++; if (van.length > 1) error = 'Para guardar varias fotos falta actualizar Codigo.gs y publicar una versión nueva.'; break; }
+        p.fotos = d.fotos; p.foto = d.fotos[0]; ok++;
+      } catch (x) { error = x.message; if (!ses) break; }
+    }
+    subiendo = false; repintarFila(p);
+    if ($('fotos-g') && $('fotos-g').dataset.id === p.id) dialogoFotos(p, error);
+    else if (ok && van.length > 1 && $('prod-l')) dialogoFotos(p, error);
+    else if (error) tostada(error);
+    if (ok && !error) tostada(ok === 1 ? 'Foto guardada' : ok + ' fotos guardadas');
   }
+  function dialogoFotos(p, error) {
+    const l = fotosDe(p);
+    $('dlg-c').innerHTML = '<h2 id="dlg-t" style="font-size:1.4rem">' + esc(p.nombre) + '</h2><p class="nota">La principal es la que sale en el catálogo.</p><div class="fotos" id="fotos-g" data-id="' + esc(p.id) + '">'
+      + l.map(function (u, i) { return '<div class="una"><div class="foto"><img src="' + esc(u) + '" alt="Foto ' + (i + 1) + '" referrerpolicy="no-referrer"></div>' + (i ? '<button type="button" class="enlace" data-a="foto-principal" data-u="' + esc(u) + '">Hacer principal</button>' : '<b>Principal</b>') + '<button type="button" class="enlace" data-a="quitar-foto" data-u="' + esc(u) + '" aria-label="Quitar foto ' + (i + 1) + '">Quitar</button></div>'; }).join('')
+      + (l.length < MAX_FOTOS ? '<div class="una"><label class="foto sin"><svg class="i" aria-hidden="true"><use href="#i-camara"/></svg><input type="file" accept="image/*" multiple data-foto="' + esc(p.id) + '" aria-label="Agregar fotos"></label><span>Agregar fotos</span></div>' : '')
+      + '</div><p class="nota" id="fotos-e" role="status">' + esc(error || l.length + ' de ' + MAX_FOTOS + ' fotos') + '</p><button type="button" class="btn" data-a="cerrar">Listo</button>';
+    if (!$('dlg').open) $('dlg').showModal();
+  }
+
   function dialogoCats() {
     const n = {};
     prods.forEach(function (p) { if (p.cat) n[p.cat] = (n[p.cat] || 0) + 1; });
@@ -213,10 +241,14 @@
     if (a === 'filtro') { filtro = b.dataset.e; listaPedidos(); }
     if (a === 'fprod') { fProd = b.dataset.f; verProd = 40; listaProductos(); }
     if (a === 'cats') dialogoCats();
-    if (a === 'quitar-foto') {
-      const p = prods.find(function (x) { return x.id === b.dataset.id; });
-      if (!confirm('¿Quitar la foto de ' + p.nombre + '?')) return;
-      try { await ocupado(b, function () { return pedir('foto.quitar', { id: p.id }); }); p.foto = ''; repintarFila(p); tostada('Foto quitada'); } catch (x) { tostada(x.message); }
+    if (a === 'fotos') dialogoFotos(prods.find(function (x) { return x.id === b.dataset.id; }));
+    if ((a === 'quitar-foto' || a === 'foto-principal') && !subiendo) {
+      const p = prods.find(function (x) { return x.id === $('fotos-g').dataset.id; }), quita = a === 'quitar-foto';
+      if (quita && !confirm('¿Quitar esta foto?')) return;
+      try {
+        const d = await ocupado(b, function () { return pedir(quita ? 'foto.quitar' : 'foto.principal', { id: p.id, url: b.dataset.u }); });
+        ponerFotos(p, d.fotos || []); if ($('dlg').open) dialogoFotos(p);
+      } catch (x) { if ($('fotos-e')) $('fotos-e').textContent = x.message; }
     }
     if (a === 'mas-prod') { verProd += 40; listaProductos(); }
     if (a === 'usuario') dialogoUsuario(b.dataset.u);
@@ -236,7 +268,7 @@
       try { await pedir('pedidos.estado', { id: p.id, estado: t.value }); p.estado = t.value; tostada(p.codigo + ' pasó a ' + t.value.toLowerCase()); if ($('ped-l')) listaPedidos(); }
       catch (x) { t.value = antes; t.disabled = false; tostada(x.message); }
     }
-    if (t.dataset.foto) return subirFoto(t);
+    if (t.dataset.foto) return subirFotos(t);
     if (t.dataset.cat) {
       const c = t.dataset.cat, v = t.checked; t.disabled = true;
       try { await pedir('productos.categoria', { cat: c, visible: v }); catsOcultas = catsOcultas.filter(function (x) { return x !== c; }).concat(v ? [] : c); if ($('prod-l')) listaProductos(); }
