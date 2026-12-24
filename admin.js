@@ -40,7 +40,7 @@
   // ---------- Entrada ----------
   function entrada(msg, primero) {
     $('app').innerHTML = '<div class="entrada"><form class="ficha" id="f-' + (primero ? 'primero' : 'entrar') + '" novalidate>'
-      + '<span class="logo"><img src="https://i.postimg.cc/dVWPqKjd/colorbliss.png" alt="COLORBLISS"></span>'
+      + '<span class="logo">COLORBLISS</span>'
       + '<h1>' + (primero ? 'Primer acceso' : 'Administración web') + '</h1>'
       + (primero ? '<p class="nota">Usa el código que mostró instalar() en el registro de ejecución.</p>' + campo('e-codigo', 'Código de instalación', '', 'autocomplete="off"') + campo('e-nombre', 'Tu nombre', '', 'autocomplete="name"') : '')
       + campo('e-usuario', 'Usuario', '', 'autocomplete="username" autocapitalize="none" spellcheck="false"')
@@ -54,7 +54,7 @@
   // ---------- Marco ----------
   function marco() {
     const ts = [['pedidos', 'Pedidos']].concat(ses.rol === 'admin' ? [['productos', 'Productos'], ['sitio', 'Sitio'], ['usuarios', 'Usuarios'], ['actividad', 'Actividad']] : []);
-    $('app').innerHTML = '<header class="barra"><div class="ancho barra-in"><a class="logo" href="index.html" title="Ver la página"><img src="https://i.postimg.cc/dVWPqKjd/colorbliss.png" alt="COLORBLISS"></a>'
+    $('app').innerHTML = '<header class="barra"><div class="ancho barra-in"><a class="logo" href="index.html" title="Ver la página">COLORBLISS</a>'
       + '<nav class="pestanas" aria-label="Secciones">' + ts.map(function (t) { return '<button type="button" data-a="tab" data-t="' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</nav>'
       + '<button type="button" class="enlace" data-a="cuenta">' + esc(ses.nombre) + '</button></div></header><main class="ancho cuerpo" id="cuerpo"></main>';
     abrir(tab);
