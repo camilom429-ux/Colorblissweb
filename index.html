@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COLORBLISS | Accesorios para celular y tecnología</title>
+<meta name="description" content="Consulta los accesorios disponibles en COLORBLISS, haz tu pedido y sigue su estado desde el celular.">
+<meta name="theme-color" content="#2A2168">
+<meta property="og:title" content="COLORBLISS">
+<meta property="og:description" content="Accesorios para celular y tecnología. Mira lo que hay disponible y haz tu pedido.">
+<meta property="og:image" content="https://i.postimg.cc/dVWPqKjd/colorbliss.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: http: data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="https://i.postimg.cc/dVWPqKjd/colorbliss.png">
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<a class="saltar" href="#catalogo">Ir al catálogo</a>
+
+<header class="barra">
+  <div class="ancho barra-in">
+    <a class="marca" href="#inicio"><img src="https://i.postimg.cc/dVWPqKjd/colorbliss.png" alt="" width="36" height="36"><span data-negocio>COLORBLISS</span></a>
+    <nav class="menu" id="menu" aria-label="Principal">
+      <a href="#catalogo">Catálogo</a>
+      <a href="#comprar">Cómo comprar</a>
+      <a href="#pedido">Mi pedido</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+    <button class="btn-carro" type="button" data-hacer="abrir-carro"><svg class="i" aria-hidden="true"><use href="#i-bolsa"/></svg><span class="t">Tu pedido</span><b id="carro-n" hidden>0</b></button>
+    <button class="btn-menu" type="button" data-hacer="menu" aria-expanded="false" aria-controls="menu" aria-label="Menú"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <section class="pared" id="inicio">
+    <div class="ancho pared-in">
+      <div class="pared-txt">
+        <h1>Todo para tu celular, a la vista y a la mano</h1>
+        <p>Mira qué hay disponible en la tienda, arma tu pedido y recógelo o recíbelo en tu casa.</p>
+        <form class="buscador" id="form-hero" role="search">
+          <label class="solo-lector" for="q-hero">Buscar producto</label>
+          <input id="q-hero" type="search" placeholder="Busca cargador, funda, audífonos" autocomplete="off" enterkeyhint="search">
+          <button class="btn amarillo" type="submit">Buscar</button>
+        </form>
+        <p class="pared-enlace">¿Ya pediste? <a href="#pedido">Consulta tu pedido</a></p>
+      </div>
+      <div class="colgados" id="colgados" aria-label="Productos destacados"></div>
+    </div>
+  </section>
+
+  <section class="seccion ancho" id="catalogo">
+    <div class="cat-cab">
+      <h2>Catálogo</h2>
+      <p id="cat-cuenta" role="status" aria-live="polite">Cargando productos…</p>
+    </div>
+    <div class="cat-grid">
+      <aside class="filtros" aria-label="Filtros">
+        <div class="campo-busca"><svg class="i" aria-hidden="true"><use href="#i-buscar"/></svg><label class="solo-lector" for="q">Buscar en el catálogo</label><input id="q" type="search" placeholder="Buscar en el catálogo" autocomplete="off"></div>
+        <label class="campo solo-movil">Categoría<select id="cat-sel"></select></label>
+        <label class="campo">Ordenar por<select id="orden"><option value="sugeridos">Sugeridos</option><option value="barato">Menor precio</option><option value="caro">Mayor precio</option><option value="nombre">Nombre</option></select></label>
+        <label class="marcar"><input type="checkbox" id="solo-hay"><span>Solo disponibles</span></label>
+        <div class="solo-pc"><p class="filtro-t" id="cat-t">Categorías</p><div class="cat-lista" id="cat-lista" role="group" aria-labelledby="cat-t"></div></div>
+      </aside>
+      <div>
+        <div class="aviso" id="cat-aviso" hidden></div>
+        <div class="packs" id="packs"></div>
+        <div class="mas" id="mas"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="banda" id="comprar">
+    <div class="ancho">
+      <h2>Cómo comprar</h2>
+      <ol class="pasos">
+        <li><h3>Arma tu pedido</h3><p>Agrega productos y elige si los recoges o los quieres a domicilio.</p></li>
+        <li><h3>Lo confirmamos</h3><p>Revisamos las existencias y te escribimos para acordar el pago. Nada se cobra en la página.</p></li>
+        <li><h3>Lo recibes</h3><p>Con el código del pedido ves en qué va y, si es domicilio, el número de guía.</p></li>
+      </ol>
+      <div class="modos" id="modos"></div>
+    </div>
+  </section>
+
+  <section class="seccion ancho dos" id="pedido">
+    <div>
+      <h2>Mi pedido</h2>
+      <p class="bajada">Escribe el código que te dimos al confirmar y el teléfono con el que pediste.</p>
+      <form id="form-pedido" class="ficha" novalidate>
+        <label class="campo">Código del pedido<input id="sg-codigo" autocomplete="off" autocapitalize="characters" placeholder="CB-XXXXXXXX" maxlength="14"></label>
+        <label class="campo">Teléfono<input id="sg-tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="300 123 4567" maxlength="17"></label>
+        <p class="error" id="sg-error" role="alert"></p>
+        <button class="btn" type="submit">Consultar pedido</button>
+      </form>
+    </div>
+    <div id="sg-res" class="seguimiento" aria-live="polite"><div class="vacio"><svg class="i" aria-hidden="true"><use href="#i-caja"/></svg><p>Aquí verás el estado, los productos y la guía de tu envío.</p></div></div>
+  </section>
+
+  <section class="contacto" id="contacto">
+    <div class="ancho dos">
+      <div>
+        <h2>Contacto</h2>
+        <p class="bajada" id="nosotros" hidden></p>
+        <dl class="datos" id="datos"></dl>
+        <p class="redes" id="redes"></p>
+      </div>
+      <form id="form-contacto" class="ficha" novalidate>
+        <h3>Escríbenos</h3>
+        <label class="campo">Tu nombre<input id="ct-nombre" autocomplete="name" maxlength="60"></label>
+        <label class="campo">¿Qué necesitas?<textarea id="ct-texto" rows="4" maxlength="500" placeholder="Busco una funda para Redmi Note 13"></textarea></label>
+        <p class="error" id="ct-error" role="alert"></p>
+        <button class="btn wa" type="submit"><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Enviar por WhatsApp</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="pie"><div class="ancho pie-in">
+  <span class="marca"><img src="https://i.postimg.cc/dVWPqKjd/colorbliss.png" alt="" width="28" height="28" loading="lazy"><span data-negocio>COLORBLISS</span></span>
+  <button type="button" class="enlace" data-hacer="datos">Uso de tus datos</button>
+  <a class="enlace" href="admin.html" rel="nofollow">Administración</a>
+</div></footer>
+
+<dialog id="dlg-producto" class="dlg" aria-labelledby="dp-nombre"><div id="dp"></div></dialog>
+
+<dialog id="dlg-carro" class="dlg lado" aria-labelledby="carro-t">
+  <div class="dlg-cab"><h2 id="carro-t">Tu pedido</h2><button type="button" class="cerrar" data-hacer="cerrar" aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dlg-cuerpo" id="carro-cuerpo"></div>
+</dialog>
+
+<dialog id="dlg-datos" class="dlg" aria-labelledby="dd-t">
+  <div class="dlg-cab"><h2 id="dd-t">Uso de tus datos</h2><button type="button" class="cerrar" data-hacer="cerrar" aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dlg-cuerpo texto">
+    <p><span data-negocio>COLORBLISS</span> usa tu nombre y teléfono para confirmar y entregar tu pedido. Si pides domicilio, también usa tu cédula y dirección para la guía de envío, que se comparten con la transportadora.</p>
+    <p>No usamos tus datos para otros fines ni los vendemos.</p>
+    <p>Puedes pedir que te mostremos, corrijamos o borremos tus datos escribiendo a los canales de la sección Contacto, según la Ley 1581 de 2012.</p>
+  </div>
+</dialog>
+
+<div class="tostada" id="tostada" role="status" aria-live="polite"></div>
+<noscript><p class="noscript">Activa JavaScript en tu navegador para ver el catálogo.</p></noscript>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-bolsa" viewBox="0 0 24 24"><path d="M5 8h14l1 12H4L5 8Z M9 10V7a3 3 0 0 1 6 0v3"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-buscar" viewBox="0 0 24 24"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 20 20"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.2-4A8 8 0 1 1 8 18.8L4 20Z M9 11h6M9 14h4"/></symbol>
+  <symbol id="i-caja" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4V8Zm0 0 8 4 8-4M12 12v8"/></symbol>
+  <symbol id="i-moto" viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></symbol>
+  <symbol id="i-tienda" viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM10 20v-5h4v5"/></symbol>
+  <symbol id="i-pago" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM6 9v.01M18 15v.01"/></symbol>
+  <symbol id="i-credito" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></symbol>
+  <symbol id="p-cable" viewBox="0 0 48 48"><path d="M8 6h8v9H8zM10 15v5h4v-5M12 20v8c0 9 12 9 12 0v-8c0-9 12-9 12 0v8M34 28h4v5h-4zM32 33h8v9h-8z"/></symbol>
+  <symbol id="p-cargador" viewBox="0 0 48 48"><path d="M14 16h20v14a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6V16ZM19 16V7M29 16V7M24 36v6M25 20l-4 6h6l-4 6"/></symbol>
+  <symbol id="p-audifono" viewBox="0 0 48 48"><path d="M8 30v-6a16 16 0 0 1 32 0v6M8 28h5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-1a4 4 0 0 1-4-4v-8ZM40 28h-5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h1a4 4 0 0 0 4-4v-8Z"/></symbol>
+  <symbol id="p-funda" viewBox="0 0 48 48"><path d="M13 9a4 4 0 0 1 4-4h14a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V9ZM17 9h10v10H17zM20 12v.01M24 16v.01"/></symbol>
+  <symbol id="p-vidrio" viewBox="0 0 48 48"><path d="M11 7h20v34H11zM17 7V4h20v34h-6M16 26l9-9M18 33l8-8"/></symbol>
+  <symbol id="p-bateria" viewBox="0 0 48 48"><path d="M13 8h22a3 3 0 0 1 3 3v26a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V11a3 3 0 0 1 3-3ZM17 33h2M23 33h2M29 33h2M26 13l-7 9h8l-3 7"/></symbol>
+  <symbol id="p-parlante" viewBox="0 0 48 48"><path d="M14 5h20a3 3 0 0 1 3 3v32a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3ZM24 37a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM24 31a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM24 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></symbol>
+  <symbol id="p-reloj" viewBox="0 0 48 48"><path d="M16 14h16a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3V17a3 3 0 0 1 3-3ZM17 14l2-9h10l2 9M17 34l2 9h10l2-9M24 19v5l4 2"/></symbol>
+  <symbol id="p-soporte" viewBox="0 0 48 48"><path d="M17 4h14v24H17zM24 28v8M14 42c0-8 20-8 20 0H14Z"/></symbol>
+  <symbol id="p-memoria" viewBox="0 0 48 48"><path d="M13 5h16l6 7v31H13V5ZM18 10v7M23 10v7M28 12v5M18 28h12v9H18z"/></symbol>
+  <symbol id="p-luz" viewBox="0 0 48 48"><path d="M24 30a13 13 0 1 0 0-26 13 13 0 0 0 0 26ZM24 23a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM24 30v6M24 36l-8 8M24 36l8 8M24 36v8"/></symbol>
+  <symbol id="p-otro" viewBox="0 0 48 48"><path d="M7 17l17-9 17 9v15l-17 9-17-9V17Zm0 0 17 9 17-9M24 26v15M15 13l17 9"/></symbol>
+</defs></svg>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
