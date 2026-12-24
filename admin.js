@@ -3,8 +3,8 @@
   'use strict';
   const API = (window.COLORBLISS || {}).api || '';
   const $ = function (id) { return document.getElementById(id); };
-  const ESTADOS = ['Pendiente', 'En Proceso', 'Terminado'];
-  const NOMBRE = { 'Pendiente': 'Pendientes', 'En Proceso': 'En proceso', 'Terminado': 'Terminados' };
+  const ESTADOS = ['Pendiente', 'En Proceso', 'Enviado', 'Terminado', 'Cancelado'];
+  const NOMBRE = { 'Pendiente': 'Pendientes', 'En Proceso': 'En proceso', 'Terminado': 'Terminados', 'Enviado': 'Enviados', 'Cancelado': 'Cancelados' };
   let ses = null, tab = 'pedidos', turno = 0;
   let peds = null, filtro = 'Pendiente', qPed = '', prods = null, qProd = '', verProd = 40, usuarios = [];
   try { ses = JSON.parse(sessionStorage.getItem('cb_ses')); } catch (e) {}
@@ -83,12 +83,12 @@
       return '<button type="button" data-a="filtro" data-e="' + e + '" aria-pressed="' + (filtro === e) + '">' + (e ? NOMBRE[e] : 'Todos') + ' <b>' + l.filter(function (p) { return !e || p.estado === e; }).length + '</b></button>';
     }).join('');
     const v = l.filter(function (p) { return !filtro || p.estado === filtro; });
-    $('ped-l').innerHTML = !v.length ? vacio(q ? 'No hay pedidos con esa búsqueda' : filtro ? 'No hay pedidos en este estado' : 'Todavía no hay pedidos web', q ? '' : 'Los pedidos nuevos de la página aparecen aquí y en el módulo Pedidos de tu sistema.') : v.map(function (p) {
+    $('ped-l').innerHTML = !v.length ? vacio(q ? 'No hay pedidos con esa búsqueda' : filtro ? 'No hay pedidos en este estado' : 'Todavía no hay pedidos web', q ? '' : 'Los pedidos nuevos de la página aparecen aquí y en el módulo Pedidos Web de tu sistema.') : v.map(function (p) {
       const wa = 'https://wa.me/57' + p.tel + '?text=' + encodeURIComponent('Hola ' + p.nombre.split(' ')[0] + ', te escribimos de COLORBLISS por tu pedido ' + p.codigo + '.');
       return '<article class="ped' + (p.estado === 'Pendiente' ? ' nuevo' : '') + '"><div><h2>' + esc(p.nombre) + '</h2><p><a href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(p.tel) + '</a></p><p class="nota">' + esc(p.codigo) + '<br>' + esc(p.fecha) + '</p></div>'
         + '<div><ul>' + p.items.map(function (i) { return '<li>' + i.cant + ' x ' + esc(i.nombre) + '</li>'; }).join('') + '</ul><p class="nota" style="margin-top:6px">' + (p.entrega === 'envio' ? 'Domicilio' : 'Recoge en la tienda') + ', ' + esc(p.pago.toLowerCase()) + (p.nota ? '<br>Nota: ' + esc(p.nota) : '') + '</p>'
-        + (p.faltaDireccion ? '<p class="error">No se guardó la dirección. Pídesela al cliente.</p>' : '') + '</div>'
-        + '<div class="der"><strong>' + plata(p.total) + '</strong><select data-ped="' + p.id + '" aria-label="Estado de ' + esc(p.codigo) + '">' + ESTADOS.map(function (e) { return '<option' + (e === p.estado ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select></div></article>';
+        + (p.guia ? '<p class="nota">Guía ' + esc(p.guia) + '</p>' : '') + '</div>'
+        + '<div class="der"><strong>' + plata(p.total) + '</strong><select data-ped="' + p.id + '" aria-label="Estado de ' + esc(p.codigo) + '">' + ESTADOS.filter(function (e) { return e !== 'Enviado' || p.entrega === 'envio'; }).map(function (e) { return '<option' + (e === p.estado ? ' selected' : '') + '>' + e + '</option>'; }).join('') + '</select></div></article>';
     }).join('');
   }
 
